@@ -1,5 +1,11 @@
 # Prince of Arabia — portage Gamebuino META
 
+> **Original game:** [Prince of Arabia](https://github.com/Press-Play-On-Tape/PrinceOfArabia) by [Press Play On Tape](https://github.com/Press-Play-On-Tape), for the Arduboy FX (2023, version 1.4).
+>
+> Developed by [filmote](https://github.com/filmote), Mr.Blinky and acedent. Graphics: clintonium-119 and vampirics. Music: raspberrybrain. Concept: Jordan Mechner (Prince of Persia, 1989).
+>
+> This branch is a port of the game to the [Gamebuino META](https://gamebuino.com). The original game is on the `main` branch.
+
 Portage du jeu **Prince of Arabia** (Press Play On Tape, Arduboy FX, 2023, version 1.4) vers la Gamebuino META.
 Dépôt d'origine : https://github.com/Press-Play-On-Tape/PrinceOfArabia
 
@@ -21,6 +27,9 @@ prêt à copier à la racine de la carte :
 
 Autre possibilité : téléverser le croquis `prince_of_arabia.ino` depuis l'IDE Arduino, carte *Gamebuino META*
 (bibliothèque Gamebuino META 1.2.x ou 1.3.x). Il faut quand même `FXDATA.BIN` dans le dossier sur la carte.
+Le dossier du croquis doit s'appeler `prince_of_arabia`, comme son fichier principal (l'IDE Arduino l'exige) :
+cloner avec `git clone -b gamebuino-meta https://github.com/jmp42/PrinceOfArabia.git prince_of_arabia`, ou
+renommer le dossier après un téléchargement en zip.
 
 Si `FXDATA.BIN` est absent, la console affiche un diagnostic (carte initialisée, dossier, fichier) et s'arrête.
 Au premier lancement, la page de crédits s'affiche (A pour continuer), puis l'écran de démarrage du jeu.
@@ -57,10 +66,9 @@ environ 2 images par seconde (mixage logiciel de la bibliothèque).
   état de la carte SD, du dossier et du fichier. Toutes les 5 secondes : cadence et répartition du temps
   par image (envoi écran, dessin, SD, logique, pas de logique par image, compteurs de dessin).
 - **Compteur à l'écran** : images par seconde en bas à gauche (`F` pour le couper).
-- **Pilotage à distance** (`tools/console.py`) : un caractère par commande sur le port série.
+- **Pilotage à distance** : un caractère par commande sur le port série.
   `A B U D L R` appui de 6 images, `a b u d l r` maintien d'une seconde, `P` capture d'écran (le tampon
-  d'image est renvoyé sur le port et converti en PNG), `F` compteur à l'écran.
-  Exemple : `python tools/console.py COM13 "w3 A w1.5 A w6 A w2 A w2 A w3 P r w2 P" captures`
+  d'image est renvoyé sur le port), `F` compteur à l'écran.
 - Tout cela disparaît en commentant `POA_SERIAL_DEBUG` en tête de `Arduboy2.h`.
 
 ## Architecture du portage
@@ -70,7 +78,7 @@ environ 2 images par seconde (mixage logiciel de la bibliothèque).
 | `PrinceOfArabia_*.ino`, `PrinceOfArabia_CutScene.h`, `src/entities`, `src/utils`, `src/fonts`, `fxdata/fxdata.h` | Code du jeu d'origine. Modifications marquées `META port` : chemins des `#include`, fenêtre élargie et HUD déplacé dans `PrinceOfArabia_Render.ino`, clé de scène et indications de couche pour le rendu, une taille de table dans `PrinceOfArabia_Title.ino` (`uint24_t` fait 32 bits sur ARM). |
 | `Arduboy2.h`, `PoaCompat_Arduboy2.cpp` | Sous-ensemble de l'API Arduboy2 / Arduboy2Ext : boutons, cadence, LED (NeoPixels), affichage. Rendu retenu par cases de 8 x 8 et envoi partiel vers le TFT (voir ci-dessous). |
 | `ArduboyFX.h`, `PoaCompat_FX.cpp` | API ArduboyFX : lectures séquentielles, `drawBitmap`, scripts d'images (`drawFrame`), sauvegarde. Les données viennent de la carte SD, sauf les tranches conservées en flash. Table des couleurs par feuille de sprites. |
-| `fx_flash_blob.cpp/.h` | Tranches de `FXDATA.BIN` embarquées en flash programme : tuiles, objets, HUD, table des sons (octets 34008 à 91646), tables de postures et de déplacements (515583 à 519620), tables de sauts (670091 à 670939). Généré par `tools/make_fxflash.py`. |
+| `fx_flash_blob.cpp/.h` | Tranches de `FXDATA.BIN` embarquées en flash programme : tuiles, objets, HUD, table des sons (octets 34008 à 91646), tables de postures et de déplacements (515583 à 519620), tables de sauts (670091 à 670939). Généré à partir de `FXDATA.BIN` par un script qui n'est pas dans ce dépôt. |
 | `src/ArduboyTonesFX.h`, `PoaCompat_Tones.cpp` | Séquenceur de notes au format ArduboyTones, joué avec `gb.sound.tone()`. |
 | `src/utils/FadeEffects.h`, `src/utils/Arduboy2Ext.h`, `Sprites.h` | Remplacements des fichiers d'origine qui touchaient directement au tampon écran AVR. |
 | `config-gamebuino.h` | Mode d'affichage 160 x 128 en 16 couleurs. |
@@ -95,18 +103,6 @@ et hors du rendu de niveau (titre, cinématiques).
 le TFT reçoit une taille nulle, ce qui court-circuite cet envoi ; les cases modifiées sont ensuite converties
 par table de 256 entrées et envoyées par bandes de 8 lignes avec `tft.drawBuffer()`. L'écran complet est
 envoyé lors d'un redessin complet, d'un changement de palette ou après le menu HOME.
-
-## Outils
-
-- `tools/make_fxflash.py` : génère `fx_flash_blob.cpp/.h`.
-  `python tools/make_fxflash.py sdcard/prince_of_arabia/FXDATA.BIN . 34008:91646 515583:519620 670091:670939`
-- `tools/console.py` : pilotage et captures sur la vraie console (voir Mise au point).
-- `tools/emulator/` : émulateur META de Aoneill (copie de `D:\TT\Gamebuino\emulatoor`, flash portée à 1 Mo)
-  piloté par une page HTML en mode synchrone. `build_emulator.sh` fabrique la variante émulateur (tout
-  `FXDATA.BIN` en flash, `POA_EMULATOR_BUILD`, script d'édition de liens élargi) et `harness.html` ;
-  `seq.js` décrit la séquence (attentes, boutons, captures, `profile()` pour échantillonner le compteur
-  programme et attribuer le temps aux fonctions) ; capture avec Chrome :
-  `chrome --headless=new --disable-gpu --hide-scrollbars --user-data-dir=<dossier> --window-size=660,1400 --screenshot=run.png file:///.../harness.html`
 
 ## Pistes
 
