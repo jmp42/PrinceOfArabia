@@ -1,5 +1,5 @@
-#include <Arduboy2.h>   
-#include <ArduboyFX.h>  
+#include "Arduboy2.h"   
+#include "ArduboyFX.h"  
 
 #include "src/utils/Constants.h"
 #include "src/utils/Stack.h"
@@ -9,12 +9,27 @@
 
 void render(bool sameLevelAsPrince) {
 
+    {   // META port: retained rendering, the static tiles are only redrawn where sprites moved,
+        // or everywhere when the view or the map changes (key over level, position and tiles).
+        uint32_t key = ((uint32_t)gamePlay.level << 24) ^ ((uint32_t)level.getXLocation() << 16) ^ ((uint32_t)level.getYLocation() << 8) ^ level.getYOffset();
+        for (int8_t ky = -1; ky <= 3; ky++) {
+            for (int8_t kx = -5; kx <= 15; kx++) {
+                key = key * 31 + (uint8_t)level.getTile(Layer::Background, kx, ky, TILE_NONE);
+                key = key * 31 + (uint8_t)level.getTile(Layer::Foreground, kx, ky, TILE_NONE);
+            }
+        }
+        FX::beginScene(key);
+    }
+
+    FX::setLayer(FxLayer::TilesBackground);     // META port: colour hint for the colouriser (dungeon back wall)
+
 
     // Draw background and collapsed tiles ..
 
-    for (uint8_t y = 0; y < 4; y++) {
+    for (int8_t y = 0; y < 5; y++) {   // META port: one more row for the taller window
 
-        for (int8_t x = 9; x >= 0; x--) {
+        for (int8_t x = 11; x >= -2; x--) {   // META port: wider window
+            if ((int16_t)level.getXLocation() + x < 0 || (int16_t)level.getXLocation() + x >= (int16_t)level.getWidth()) continue;   // META port: outside the level map
 
             int8_t bgTile = level.getTile(Layer::Background, x, y - 1, TILE_NONE);
             int16_t yCoord = (y * Constants::TileHeight) - level.getYOffset() - Constants::TileHeight + Constants::ScreenTopOffset;
@@ -350,11 +365,14 @@ void render(bool sameLevelAsPrince) {
     }
 
 
+    FX::setLayer(FxLayer::TilesForeground);     // META port: colour hint for the colouriser (floors and pillars)
+
     // Draw foreground ..
 
-    for (uint8_t y = 0; y < 4; y++) {
+    for (int8_t y = 0; y < 5; y++) {   // META port: one more row for the taller window
 
-        for (int8_t x = 9; x >=0 ; x--) {
+        for (int8_t x = 11; x >= -2; x--) {   // META port: wider window
+            if ((int16_t)level.getXLocation() + x < 0 || (int16_t)level.getXLocation() + x >= (int16_t)level.getWidth()) continue;   // META port: outside the level map
 
             int8_t fgTile = level.getTile(Layer::Foreground, x, y - 1, TILE_NONE);
             int16_t yCoord = (y * Constants::TileHeight) - level.getYOffset() - Constants::TileHeight + Constants::ScreenTopOffset;
@@ -447,21 +465,21 @@ void render(bool sameLevelAsPrince) {
         uint8_t enemyHealth = enemy.getHealth();
 
         if (enemy.getStatus() == Status::Dormant || !sameLevelAsPrince || enemyHealth == 0) {
-            FX::drawBitmap(120, 0, Images::HUD_Backgrounds, 0, dbmNormal);
+            FX::drawBitmap(136, -32, Images::HUD_Backgrounds, 0, dbmNormal); FX::drawBitmap(136, 32, Images::HUD_Backgrounds, 0, dbmNormal);   // META port: HUD on the right edge
         }
         else {
-            FX::drawBitmap(120, 0, Images::HUD_Backgrounds, 1, dbmNormal);
+            FX::drawBitmap(136, -32, Images::HUD_Backgrounds, 1, dbmNormal); FX::drawBitmap(136, 32, Images::HUD_Backgrounds, 1, dbmNormal);   // META port: HUD on the right edge
         }
 
     #else
 
-        FX::drawBitmap(120, 0, Images::HUD_Backgrounds, 0, dbmNormal);
+        FX::drawBitmap(136, -32, Images::HUD_Backgrounds, 0, dbmNormal); FX::drawBitmap(136, 32, Images::HUD_Backgrounds, 0, dbmNormal);   // META port: HUD on the right edge
 
     #endif
 
     for (uint8_t i = 0; i < prince.getHealthMax(); i++) { 
 
-        FX::drawBitmap(123, i * 4, Images::Healths, prince.getHealth() <= i, dbmNormal);
+        FX::drawBitmap(139, -30 + i * 4, Images::Healths, prince.getHealth() <= i, dbmNormal);
         
     }
 
@@ -471,18 +489,18 @@ void render(bool sameLevelAsPrince) {
     if (!sameLevelAsPrince) {
     #endif
 
-        uint8_t hudY = 40;
+        int16_t hudY = 72;   // META port
 
-        renderNumber_Small(123, 47, gamePlay.timer_Min);
-        renderNumber_Small(123, 57, gamePlay.timer_Sec);
+        renderNumber_Small(139, 79, gamePlay.timer_Min);
+        renderNumber_Small(139, 89, gamePlay.timer_Sec);
 
         if (prince.getSword()) {
-            FX::drawBitmap(123, hudY, Images::Sword_HUD, 0, dbmNormal);
+            FX::drawBitmap(139, hudY, Images::Sword_HUD, 0, dbmNormal);
             hudY = hudY - 7;
         }
 
         if (prince.getPotionFloat()) {
-            FX::drawBitmap(123, hudY, Images::Potion_Float_HUD, 0, dbmNormal);
+            FX::drawBitmap(139, hudY, Images::Potion_Float_HUD, 0, dbmNormal);
         }
 
     }
@@ -494,7 +512,7 @@ void render(bool sameLevelAsPrince) {
 
             for (uint8_t i = 0; i < enemy.getHealthMax(); i++) {
 
-                FX::drawBitmap(123, 60 - (i * 4), Images::Healths, enemyHealth <= i, dbmNormal);
+                FX::drawBitmap(139, 92 - (i * 4), Images::Healths, enemyHealth <= i, dbmNormal);
                 
             }
 
@@ -525,8 +543,8 @@ void render(bool sameLevelAsPrince) {
         switch (gamePlay.timeRemaining) {
 
             case 1 ... 80:
-                FX::drawBitmap(23, y, Images::TimeRemaining, 0, dbmMasked);
-                renderNumber_Upright(29, y + 5, gamePlay.timer_Min);
+                FX::drawBitmap(39, y, Images::TimeRemaining, 0, dbmMasked);
+                renderNumber_Upright(45, y + 5, gamePlay.timer_Min);
                 break;
 
         }
@@ -548,7 +566,7 @@ void render(bool sameLevelAsPrince) {
         //
         //}
 
-        FX::drawBitmap(24, sign.y, Images::PressA, 0, dbmMasked);
+        FX::drawBitmap(40, sign.y, Images::PressA, 0, dbmMasked);
 
     }
 

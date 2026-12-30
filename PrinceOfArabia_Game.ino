@@ -1,5 +1,5 @@
 #include "src/utils/Arduboy2Ext.h"  
-#include <ArduboyFX.h>  
+#include "ArduboyFX.h"  
 
 #include "src/utils/Constants.h"
 #include "src/utils/Enums.h"
@@ -1194,9 +1194,9 @@ void game() {
 
                 #ifndef ALT_B_BUTTON
                     #ifndef SAVE_MEMORY_ENEMY
-                    if ((pressed & B_BUTTON) && prince.isEmpty() && (!sameLevelAsPrince || enemy.getHealth() == 0 || prince.getHealth() == 0)) {
+                    if ((pressed & MENU_BUTTON) && prince.isEmpty() && (!sameLevelAsPrince || enemy.getHealth() == 0 || prince.getHealth() == 0)) {   // META port: MENU opens the menu, B stays free for the careful step
                     #else
-                    if ((pressed & B_BUTTON) && prince.isEmpty() && (!sameLevelAsPrince || prince.getHealth() == 0)) {
+                    if ((pressed & MENU_BUTTON) && prince.isEmpty() && (!sameLevelAsPrince || prince.getHealth() == 0)) {   // META port: MENU opens the menu, B stays free for the careful step
                     #endif
 
                         if (bCounter > 4) {

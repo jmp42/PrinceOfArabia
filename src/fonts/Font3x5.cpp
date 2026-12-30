@@ -1,5 +1,5 @@
 #include <Arduino.h>
-#include <Sprites.h>
+#include "../../Sprites.h"
 #include <Print.h>
 #include "Font3x5.h"
 

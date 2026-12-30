@@ -1,25 +1,13 @@
+// Arduboy2Ext.h - META port: the Arduboy2Ext extensions are implemented in the compatibility
+// layer (Arduboy2.h / PoaCompat_Arduboy2.cpp), this class only keeps the original name.
 #pragma once
 
-#include <Arduboy2.h>
+#include "../../Arduboy2.h"
 
 class Arduboy2Ext : public Arduboy2Base {
 
   public:
 
-    Arduboy2Ext();
+    Arduboy2Ext() : Arduboy2Base() {}
 
-    uint8_t justPressedButtons() const;
-    uint8_t pressedButtons() const;
-    uint16_t getFrameCount() const;
-    void setFrameCount(uint16_t val) const;
-    
-    uint8_t getFrameCount(uint8_t mod, int8_t offset = 0) const;
-    bool getFrameCountHalf(uint8_t mod) const;
-    bool isFrameCount(uint8_t mod) const;
-    bool isFrameCount(uint8_t mod, uint8_t val) const;
-    
-    void clearButtonState();
-    void resetFrameCount();
-    uint8_t randomLFSR(uint8_t min, uint8_t max);
-        
 };

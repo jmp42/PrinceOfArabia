@@ -1,4 +1,4 @@
-#include <Arduboy2.h>
+#include "Arduboy2.h"
 #include "PrinceOfArabia_CutScene.h"
 
 
@@ -13,7 +13,7 @@ void setTitleFrame(TitleFrameIndex index) {
         uint8_t idx = 2 * static_cast<uint8_t>(index);
     #endif
 
-    FX::seekDataArray(TitleFrameIndexTable, idx, 0, sizeof(uint24_t) + sizeof(uint8_t));
+    FX::seekDataArray(TitleFrameIndexTable, idx, 0, 4 /* META port: uint24_t address + uint8_t repeat, packed in the FX data (uint24_t is 32 bits on ARM) */);
     uint32_t data = FX::readPendingLastUInt32();
     FX::setFrame((uint24_t)(data >> 8), (uint8_t)data);
 
